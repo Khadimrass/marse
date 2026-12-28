@@ -20,7 +20,7 @@ from marse.produits import PRODUITS  # noqa: E402
 
 RACINE = Path(__file__).parent.parent / "donnees"
 RAYON = {p.id: p.rayon for p in PRODUITS}
-TESTS = [2023, 2024, 2025, 2026]
+PREMIER_TEST = 2023  # les années d'avant ont servi à régler le modèle
 BOUGE = 0.10  # en dessous de 10 %, on considère que le prix n'a pas bougé
 
 
@@ -92,8 +92,10 @@ def mesurer(r: pd.DataFrame, graine: int = 0) -> dict:
 
 
 def evaluer() -> None:
-    r = rejouer(lire(), TESTS)
-    m = {"tests": TESTS, "bouge": BOUGE} | mesurer(r)
+    t = lire()
+    tests = list(range(PREMIER_TEST, t["semaine"].max().year + 1))
+    r = rejouer(t, tests)
+    m = {"tests": tests, "bouge": BOUGE} | mesurer(r)
     (RACINE / "mesures.json").write_text(json.dumps(m, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(m, ensure_ascii=False, indent=1))
 

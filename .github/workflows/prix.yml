@@ -1,6 +1,8 @@
 name: Prix
 
 on:
+  schedule:
+    - cron: "37 9 * * 1-6" # 12 h 37 à İzmir, une fois le bulletin publié. La halle ferme le dimanche
   workflow_dispatch:
     inputs:
       mode:
@@ -10,6 +12,8 @@ on:
 permissions:
   contents: write
 
+concurrency: prix
+
 jobs:
   prix:
     runs-on: ubuntu-latest
@@ -18,12 +22,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - timeout-minutes: 45
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[modele]"
+      - name: Télécharger ce qui manque
+        id: telecharger
+        timeout-minutes: 45
+        continue-on-error: true # le serveur de la mairie ralentit parfois : ce qui est lu est gardé
         run: python outils/telecharger.py "${{ inputs.mode || 'jour' }}"
+      - name: Prévoir les huit semaines à venir
+        run: python outils/entrainer.py prevoir
+      - name: Remesurer la prévision, le lundi ou après un grand téléchargement
+        run: |
+          if [ "$(date +%u)" = 1 ] || [ "${{ inputs.mode || 'jour' }}" != jour ]; then python outils/entrainer.py evaluer; fi
       - name: Garder les nouveaux prix
-        if: always()  # même coupé en route, ce qui est lu est gardé
         run: |
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"
-          git add donnees || exit 0
+          git add donnees
           git diff --cached --quiet || (git commit -m "Prix de la halle" && git pull --rebase && git push)
+      - name: Signaler un téléchargement incomplet
+        if: steps.telecharger.outcome == 'failure'
+        run: echo "::warning::Le téléchargement n'est pas allé au bout, la suite demain" && exit 1
