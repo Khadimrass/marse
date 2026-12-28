@@ -18,37 +18,61 @@ class Produit:
     rayon: str
     motif: str
     unite: str = "kg"
+    # Pour écrire des phrases : « la carotte », « des carottes » ; accord au féminin ou non
+    le: str = ""
+    des: str = ""
+    feminin: bool = True
 
 
 RAYONS = {"racines": "Racines", "feuilles": "Feuilles et herbes", "ete": "Légumes d'été", "fruits": "Fruits"}
 
 PRODUITS = [
-    Produit("carotte", "Carotte", "havuç", "racines", r"^HAVUC"),
-    Produit("oignon", "Oignon", "kuru soğan", "racines", r"^SOGAN KURU"),
-    Produit("patate", "Pomme de terre", "patates", "racines", r"^PATATES"),
-    Produit("ail", "Ail", "kuru sarımsak", "racines", r"^SARIMSAK KURU"),
-    Produit("betterave", "Betterave", "pancar", "racines", r"^PANCAR"),
-    Produit("celeri", "Céleri-rave", "kereviz", "racines", r"^KEREVIZ"),
-    Produit("epinard", "Épinard", "ıspanak", "feuilles", r"^ISPANAK"),
-    Produit("chou", "Chou blanc", "beyaz lahana", "feuilles", r"^LAHANA BEYAZ"),
-    Produit("poireau", "Poireau", "pırasa", "feuilles", r"^PIRASA"),
-    Produit("choufleur", "Chou-fleur", "karnabahar", "feuilles", r"^KARNABAHAR|^KARNIBAHAR"),
-    Produit("persil", "Persil", "maydanoz", "feuilles", r"MAYDONOZ|MAYDANOZ", "botte"),
-    Produit("aneth", "Aneth", "dereotu", "feuilles", r"DEREOTU", "botte"),
-    Produit("menthe", "Menthe", "nane", "feuilles", r"^Y\.? ?NANE|^NANE", "botte"),
-    Produit("tomate", "Tomate", "domates", "ete", r"^DOMATES(?!.*(CHERRY|KOKTEYL|SALCALIK))"),
-    Produit("aubergine", "Aubergine", "patlıcan", "ete", r"^PATLICAN"),
-    Produit("courgette", "Courgette", "kabak", "ete", r"^KABAK (TAZE|SAKIZ)"),
-    Produit("concombre", "Concombre", "salatalık", "ete", r"^SALATALIK(?!.*TURSU)"),
-    Produit("charliston", "Poivron çarliston", "çarliston biber", "ete", r"^BIBER.*CARL"),
-    Produit("haricot", "Haricot vert", "taze fasulye", "ete", r"^FASULYE(?!.*(KURU|BARBUN))"),
-    Produit("gombo", "Gombo", "bamya", "ete", r"^BAMYA"),
-    Produit("citron", "Citron", "limon", "fruits", r"^LIMON"),
-    Produit("orange", "Orange", "portakal", "fruits", r"^PORTAKAL"),
-    Produit("mandarine", "Mandarine", "mandalina", "fruits", r"^MANDALINA"),
-    Produit("banane", "Banane", "yerli muz", "fruits", r"^MUZ YERLI"),
-    Produit("grenade", "Grenade", "nar", "fruits", r"^NAR( |$)"),
-    Produit("pasteque", "Pastèque", "karpuz", "fruits", r"^KARPUZ"),
+    Produit("carotte", "Carotte", "havuç", "racines", r"^HAVUC", le="la carotte", des="carottes"),
+    Produit("oignon", "Oignon", "kuru soğan", "racines", r"^SOGAN KURU", le="l'oignon", des="oignons", feminin=False),
+    Produit("patate", "Pomme de terre", "patates", "racines", r"^PATATES", le="la pomme de terre", des="pommes de terre"),
+    Produit("ail", "Ail", "kuru sarımsak", "racines", r"^SARIMSAK KURU", le="l'ail", des="ail", feminin=False),
+    Produit("betterave", "Betterave", "pancar", "racines", r"^PANCAR", le="la betterave", des="betteraves"),
+    Produit("celeri", "Céleri-rave", "kereviz", "racines", r"^KEREVIZ", le="le céleri-rave", des="céleri-rave", feminin=False),
+    Produit("epinard", "Épinard", "ıspanak", "feuilles", r"^ISPANAK", le="l'épinard", des="épinards", feminin=False),
+    Produit("chou", "Chou blanc", "beyaz lahana", "feuilles", r"^LAHANA BEYAZ", le="le chou blanc", des="chou blanc", feminin=False),
+    Produit("poireau", "Poireau", "pırasa", "feuilles", r"^PIRASA", le="le poireau", des="poireaux", feminin=False),
+    Produit(
+        "choufleur", "Chou-fleur", "karnabahar", "feuilles", r"^KARNABAHAR|^KARNIBAHAR", le="le chou-fleur", des="chou-fleur", feminin=False
+    ),
+    Produit("persil", "Persil", "maydanoz", "feuilles", r"MAYDONOZ|MAYDANOZ", "botte", le="le persil", des="persil", feminin=False),
+    Produit("aneth", "Aneth", "dereotu", "feuilles", r"DEREOTU", "botte", le="l'aneth", des="aneth", feminin=False),
+    Produit("menthe", "Menthe", "nane", "feuilles", r"^Y\.? ?NANE|^NANE", "botte", le="la menthe", des="menthe"),
+    Produit("tomate", "Tomate", "domates", "ete", r"^DOMATES(?!.*(CHERRY|KOKTEYL|SALCALIK))", le="la tomate", des="tomates"),
+    Produit("aubergine", "Aubergine", "patlıcan", "ete", r"^PATLICAN", le="l'aubergine", des="aubergines"),
+    Produit("courgette", "Courgette", "kabak", "ete", r"^KABAK (TAZE|SAKIZ)", le="la courgette", des="courgettes"),
+    Produit("concombre", "Concombre", "salatalık", "ete", r"^SALATALIK(?!.*TURSU)", le="le concombre", des="concombres", feminin=False),
+    Produit(
+        "charliston",
+        "Poivron çarliston",
+        "çarliston biber",
+        "ete",
+        r"^BIBER.*CARL",
+        le="le poivron çarliston",
+        des="poivrons çarliston",
+        feminin=False,
+    ),
+    Produit(
+        "haricot",
+        "Haricot vert",
+        "taze fasulye",
+        "ete",
+        r"^FASULYE(?!.*(KURU|BARBUN))",
+        le="le haricot vert",
+        des="haricots verts",
+        feminin=False,
+    ),
+    Produit("gombo", "Gombo", "bamya", "ete", r"^BAMYA", le="le gombo", des="gombos", feminin=False),
+    Produit("citron", "Citron", "limon", "fruits", r"^LIMON", le="le citron", des="citrons", feminin=False),
+    Produit("orange", "Orange", "portakal", "fruits", r"^PORTAKAL", le="l'orange", des="oranges"),
+    Produit("mandarine", "Mandarine", "mandalina", "fruits", r"^MANDALINA", le="la mandarine", des="mandarines"),
+    Produit("banane", "Banane", "yerli muz", "fruits", r"^MUZ YERLI", le="la banane", des="bananes"),
+    Produit("grenade", "Grenade", "nar", "fruits", r"^NAR( |$)", le="la grenade", des="grenades"),
+    Produit("pasteque", "Pastèque", "karpuz", "fruits", r"^KARPUZ", le="la pastèque", des="pastèques"),
 ]
 PAR_ID = {p.id: p for p in PRODUITS}
 UNITES = {"KG": "kg", "KILO": "kg", "BAG": "botte", "DEMET": "botte"}
