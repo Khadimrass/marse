@@ -8,13 +8,15 @@ from functools import lru_cache
 from pathlib import Path
 from statistics import median
 
-from marse.plats import ECHANGES, INTOUCHABLES, PERSONNES, PLATS
+from marse.langue import Langue, courante, t
+from marse.plats import ECHANGES, INTOUCHABLES, PERSONNES, PLATS, Plat
 from marse.plats import PAR_ID as PLAT
 from marse.produits import PAR_ID, PRODUITS, RAYONS
 
 RACINE = Path(__file__).resolve().parent.parent / "donnees"
 FRAIS = 10  # jours : au-delà, le produit n'est plus à la halle
 DEBUT_MOIS = 10  # années qui servent à dire le bon mois
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 
 
@@ -85,24 +87,26 @@ def niveau(ratio: float) -> int:
 
 
 PAROLES = [
-    (0.4, "plus de deux fois moins cher"),
-    (0.55, "moitié prix"),
-    (0.71, "un tiers moins cher"),
-    (0.8, "un quart moins cher"),
-    (0.9, "un peu moins cher"),
-    (1.1, "comme d'habitude"),
-    (1.2, "un peu plus cher"),
-    (1.29, "un quart plus cher"),
-    (1.42, "un tiers plus cher"),
-    (1.7, "moitié plus cher"),
-    (2.25, "deux fois plus cher"),
-    (2.75, "deux fois et demie plus cher"),
-    (3.4, "trois fois plus cher"),
+    (0.4, "plus de deux fois moins cher", "less than half price"),
+    (0.55, "moitié prix", "half price"),
+    (0.71, "un tiers moins cher", "a third cheaper"),
+    (0.8, "un quart moins cher", "a quarter cheaper"),
+    (0.9, "un peu moins cher", "a bit cheaper"),
+    (1.1, "comme d'habitude", "same as usual"),
+    (1.2, "un peu plus cher", "a bit more expensive"),
+    (1.29, "un quart plus cher", "a quarter more"),
+    (1.42, "un tiers plus cher", "a third more"),
+    (1.7, "moitié plus cher", "50% more"),
+    (2.25, "deux fois plus cher", "twice the price"),
+    (2.75, "deux fois et demie plus cher", "2.5 times the price"),
+    (3.4, "trois fois plus cher", "three times the price"),
 ]
 
 
 def dit(ratio: float) -> str:
-    return next((mots for seuil, mots in PAROLES if ratio <= seuil), "plus de trois fois plus cher")
+    return t(
+        *next((mots for seuil, *mots in PAROLES if ratio <= seuil), ("plus de trois fois plus cher", "more than three times the price"))
+    )
 
 
 def ton(ratio: float) -> str:
@@ -110,23 +114,27 @@ def ton(ratio: float) -> str:
 
 
 def quand(d: dt.date) -> str:
-    return f"{'1er' if d.day == 1 else d.day} {MOIS[d.month - 1]} {d.year}"
+    return t(f"{'1er' if d.day == 1 else d.day} {MOIS[d.month - 1]} {d.year}", f"{d.day} {MONTHS[d.month - 1]} {d.year}")
 
 
-@lru_cache(1)
 def etat() -> dict[str, dict]:
+    return _etat(courante())
+
+
+@lru_cache(2)
+def _etat(langue: Langue) -> dict[str, dict]:
     """Chaque produit : son prix du jour, son prix d'habitude, et l'écart entre les deux."""
     out = {}
     for p in PRODUITS:
         s = prix()[p.id]
         fiche = {
             "id": p.id,
-            "nom": p.nom,
+            "nom": t(p.nom, p.en),
             "turc": p.turc,
             "unite": p.unite,
             "rayon": p.rayon,
-            "le": p.le,
-            "des": p.des,
+            "le": t(p.le, p.ens),
+            "des": t(p.des, p.ens),
             "feminin": p.feminin,
         }
         vu = max(s) if s else None
@@ -139,7 +147,7 @@ def etat() -> dict[str, dict]:
                 "habitude": None,
                 "ratio": None,
                 "niveau": 0,
-                "dit": "pas à la halle en ce moment",
+                "dit": t("pas à la halle en ce moment", "not at the market right now"),
                 "ton": "absent",
             }
             continue
@@ -161,10 +169,10 @@ def etat() -> dict[str, dict]:
 
 def saison(rayon: str, mois: int) -> str:
     return {
-        "racines": "se gardent des semaines",
-        "feuilles": "à cuisiner vite",
-        "ete": "en pleine saison" if 6 <= mois <= 9 else "hors saison en ce moment",
-        "fruits": "la saison des agrumes" if mois in (11, 12, 1, 2, 3) else "",
+        "racines": t("se gardent des semaines", "they keep for weeks"),
+        "feuilles": t("à cuisiner vite", "cook them soon"),
+        "ete": t("en pleine saison", "in full season") if 6 <= mois <= 9 else t("hors saison en ce moment", "out of season right now"),
+        "fruits": t("la saison des agrumes", "citrus season") if mois in (11, 12, 1, 2, 3) else "",
     }[rayon]
 
 
@@ -182,7 +190,7 @@ def etal() -> dict:
         "rayons": [
             {
                 "id": r,
-                "nom": nom,
+                "nom": t(*nom),
                 "texte": saison(r, d.month),
                 "produits": [p.id for p in sorted((p for p in PRODUITS if p.rayon == r), key=lambda p: not e[p.id]["present"])],
             }
@@ -271,7 +279,7 @@ def produit(ident: str) -> dict | None:
         "remplace": [
             {"id": x["id"], "nom": x["nom"], "turc": x["turc"], "prix": x["prix"], "dit": x["dit"], "ton": x["ton"]} for x in remplace
         ],
-        "plats": [{"id": p.id, "nom": p.nom} for p in PLATS if ident in p.quantites],
+        "plats": [{"id": p.id, "nom": nom_plat(p)} for p in PLATS if ident in p.quantites],
         "gain": mesures().get("gain_produit", {}).get(ident),
     }
 
@@ -338,12 +346,16 @@ def meilleur_echange(ident: str, l: list[dict]) -> dict | None:
                 mieux = {
                     "de": x["id"],
                     "vers": vers,
-                    "le": PAR_ID[x["id"]].le,
-                    "de_vers": PAR_ID[vers].le,
+                    "le": etat()[x["id"]]["le"],
+                    "de_vers": e["le"],
                     "total": nouveau,
-                    "pourquoi": pourquoi,
+                    "pourquoi": t(*pourquoi),
                 }
     return mieux
+
+
+def nom_plat(p: Plat) -> str:
+    return t(p.nom, p.en[0].upper() + p.en[1:])
 
 
 def essentiel(ident: str, l: list[dict]) -> str | None:
@@ -355,8 +367,8 @@ def plats() -> list[dict]:
     out = [
         {
             "id": p.id,
-            "nom": p.nom,
-            "pays": p.pays,
+            "nom": nom_plat(p),
+            "pays": t(p.pays, p.pays_en),
             "total": cout(l := lignes(p.id)),
             "manque": [x["nom"] for x in l if x["cout"] is None],
             "essentiel": essentiel(p.id, l),
@@ -369,7 +381,7 @@ def plats() -> list[dict]:
 def moment(semaine: str) -> str:
     """« en juin », ou « il y a un an » : fin décembre, « en décembre » ne dirait pas lequel."""
     d = dt.date.fromisoformat(semaine)
-    return "il y a un an" if (dernier() - d).days > 320 else f"en {MOIS[d.month - 1]}"
+    return t("il y a un an", "a year ago") if (dernier() - d).days > 320 else t(f"en {MOIS[d.month - 1]}", f"in {MONTHS[d.month - 1]}")
 
 
 def plat(ident: str, echange: str | None = None, personnes: int = PERSONNES) -> dict | None:
@@ -383,12 +395,12 @@ def plat(ident: str, echange: str | None = None, personnes: int = PERSONNES) -> 
     bas = min(pleines, key=lambda x: x[1]) if pleines else None
     return {
         "id": p.id,
-        "nom": p.nom,
-        "pays": p.pays,
-        "le": p.le,
+        "nom": nom_plat(p),
+        "pays": t(p.pays, p.pays_en),
+        "le": t(p.le, p.en),
         "feminin": p.feminin,
         "source": p.source,
-        "absents": p.absents,
+        "absents": t(p.absents, p.absents_en),
         "essentiel": essentiel(ident, l),
         "personnes": personnes,
         "lignes": l,
@@ -410,5 +422,5 @@ def methode() -> dict:
         "date_dite": quand(dernier()),
         "produits": len(PRODUITS),
         "mesures": mesures() or None,
-        "noms": {p.id: p.le for p in PRODUITS},
+        "noms": {p.id: t(p.le, p.ens) for p in PRODUITS},
     }

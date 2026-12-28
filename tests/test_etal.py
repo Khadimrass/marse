@@ -83,3 +83,29 @@ def test_adresses_inconnues():
 def test_un_chemin_ne_sort_pas_du_site():
     r = client.get("/..%2f..%2fpyproject.toml")
     assert "[project]" not in r.text
+
+
+def test_l_anglais_ne_se_melange_pas_au_francais():
+    """La langue suit la demande, même quand les deux se croisent : rien ne reste en mémoire d'une réponse à l'autre."""
+    for _ in range(2):
+        fr, en = (client.get(f"/api/produits/aubergine?langue={l}").json() for l in ("fr", "en"))
+        assert (fr["nom"], en["le"]) == ("Aubergine", "aubergines")
+        assert fr["le"] == "l'aubergine" and fr["prix"] == en["prix"]
+        assert "décembre" not in en["date_dite"]
+    assert client.get("/api/etal?langue=en").json()["rayons"][0]["nom"] == "Roots"
+    assert client.get("/api/etal").json()["rayons"][0]["nom"] == "Racines"
+    assert client.get("/api/etal?langue=de").status_code == 422
+
+
+def test_aucun_francais_dans_les_reponses_anglaises():
+    pages = [
+        "/api/etal",
+        "/api/plats",
+        "/api/methode",
+        *(f"/api/produits/{p.id}" for p in PRODUITS),
+        *(f"/api/plats/{p.id}" for p in PLATS),
+    ]
+    for page in pages:
+        texte = client.get(f"{page}?langue=en").text.lower()
+        for mot in (" le ", " la ", " les ", " d'", "l'", "cher", "é ", "légume", "œuf"):
+            assert mot not in texte, (page, mot)

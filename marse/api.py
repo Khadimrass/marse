@@ -4,11 +4,12 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 
-from marse import etal
+from marse import etal, langue
+from marse.langue import t
 
 WEB_DIR = Path(os.environ.get("WEB_DIR", Path(__file__).resolve().parent.parent / "frontend" / "dist"))
 PERSONNES = Query(4, ge=1, le=12)
@@ -21,7 +22,7 @@ async def ouvrir(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Marsé", version="1.0", lifespan=ouvrir)
+app = FastAPI(title="Marsé", version="1.0", lifespan=ouvrir, dependencies=[Depends(langue.choisir)])
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
@@ -44,7 +45,7 @@ def lire_etal():
 @app.get("/api/produits/{ident}")
 def lire_produit(ident: str):
     if not (p := etal.produit(ident)):
-        raise HTTPException(404, "Marsé ne suit pas ce produit.")
+        raise HTTPException(404, t("Marsé ne suit pas ce produit.", "Marsé does not track this product."))
     return p
 
 
@@ -56,7 +57,7 @@ def lire_plats():
 @app.get("/api/plats/{ident}")
 def lire_plat(ident: str, personnes: int = PERSONNES, echange: str | None = ECHANGE):
     if not (p := etal.plat(ident, echange, personnes)):
-        raise HTTPException(404, "Ce plat n'est pas dans Marsé.")
+        raise HTTPException(404, t("Ce plat n'est pas dans Marsé.", "This dish is not in Marsé."))
     return p
 
 
