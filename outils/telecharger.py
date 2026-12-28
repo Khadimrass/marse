@@ -1,6 +1,7 @@
 """Récupère les prix de la halle d'İzmir et les range dans donnees/prix.csv.gz.
 
     python outils/telecharger.py tout      vingt ans d'archives, puis les bulletins jour par jour
+    python outils/telecharger.py bulletins reprend les bulletins de 2025 à aujourd'hui, sans relire les archives
     python outils/telecharger.py jour      seulement les jours qui manquent (tâche quotidienne)
 
 Source : İzmir Büyükşehir Belediyesi, portail de données ouvertes, licence CC BY 4.0.
@@ -17,6 +18,7 @@ import time
 import urllib.error
 import urllib.request
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -110,32 +112,47 @@ def ecrire(prix: Prix) -> None:
     FICHIER.write_bytes(gzip.compress(tampon.getvalue().encode(), mtime=0))
 
 
+def dire(*mots: object) -> None:
+    print(*mots, flush=True)  # sinon le journal de GitHub reste vide jusqu'à la fin
+
+
+def archives(prix: Prix) -> None:
+    for r in json.loads(lire(CATALOGUE))["result"]["resources"]:
+        if r["format"].upper() != "CSV":
+            continue
+        lus = archive(lire(r["url"]))
+        jours = {d for d, _ in lus}
+        dire(r["name"][:40], len(jours), "jours", len({p for _, p in lus}), "produits", min(jours, default=""), max(jours, default=""))
+        prix |= lus
+    ecrire(prix)
+
+
+def bulletins(prix: Prix, debut: dt.date, fin: dt.date) -> None:
+    connus = {d for d, _ in prix}
+    jours = [debut + dt.timedelta(days=k) for k in range((fin - debut).days + 1)]
+    # Un bulletin peut être corrigé après coup : on relit toujours la dernière semaine
+    voulus = [d.isoformat() for d in jours if d.isoformat() not in connus or d >= fin - dt.timedelta(days=7)]
+    dire(len(voulus), "bulletins à lire")
+    for k in range(0, len(voulus), 30):
+        # Trois demandes à la fois, pas plus : c'est le serveur d'une mairie
+        with ThreadPoolExecutor(3) as equipe:
+            for b in equipe.map(bulletin, voulus[k : k + 30]):
+                prix |= b
+        ecrire(prix)  # une coupure ne fait perdre que le dernier paquet
+        dire(voulus[k], len(prix), "prix")
+
+
 def main(mode: str) -> None:
     prix = charger()
     if mode == "tout":
-        for r in json.loads(lire(CATALOGUE))["result"]["resources"]:
-            if r["format"].upper() == "CSV":
-                lus = archive(lire(r["url"]))
-                jours = {d for d, _ in lus}
-                print(
-                    r["name"][:4], len(jours), "jours", len({p for _, p in lus}), "produits", min(jours, default=""), max(jours, default="")
-                )
-                prix |= lus
+        archives(prix)
     aujourdhui = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
     connus = {d for d, _ in prix}
-    debut = dt.date.fromisoformat(max(connus)) - dt.timedelta(days=7) if connus else aujourdhui - dt.timedelta(days=30)
-    if mode == "tout":
-        debut = dt.date(2025, 1, 1)
-    d = debut
-    while d <= aujourdhui:
-        # Un bulletin peut être corrigé après coup : on relit toujours la dernière semaine
-        if d.isoformat() not in connus or d >= aujourdhui - dt.timedelta(days=7):
-            prix |= bulletin(d.isoformat())
-            time.sleep(0.3)
-        d += dt.timedelta(days=1)
+    recent = dt.date.fromisoformat(max(connus)) - dt.timedelta(days=7) if connus else aujourdhui - dt.timedelta(days=30)
+    bulletins(prix, recent if mode == "jour" else dt.date(2025, 1, 1), aujourdhui)
     ecrire(prix)
-    print(len(prix), "prix,", len({d for d, _ in prix}), "jours, dernier :", max(d for d, _ in prix))
-    print("jamais vus :", sorted(set(PAR_ID) - {p for _, p in prix}))
+    dire(len(prix), "prix,", len({d for d, _ in prix}), "jours, dernier :", max(d for d, _ in prix))
+    dire("jamais vus :", sorted(set(PAR_ID) - {p for _, p in prix}))
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "tout (archives) ou jour (ce qui manque)"
+        description: "tout (archives), bulletins (depuis 2025) ou jour (ce qui manque)"
         default: jour
 
 permissions:
@@ -13,16 +13,17 @@ permissions:
 jobs:
   prix:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python outils/telecharger.py "${{ inputs.mode || 'jour' }}"
+      - timeout-minutes: 45
+        run: python outils/telecharger.py "${{ inputs.mode || 'jour' }}"
       - name: Garder les nouveaux prix
+        if: always()  # même coupé en route, ce qui est lu est gardé
         run: |
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"
-          git add donnees
+          git add donnees || exit 0
           git diff --cached --quiet || (git commit -m "Prix de la halle" && git pull --rebase && git push)
