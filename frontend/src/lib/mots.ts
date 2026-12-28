@@ -1,7 +1,7 @@
 export const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 export const COURTS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
-/** 30 → « 30 », 30.8 → « 30,80 ». Un prix au-dessus de 100 n'a pas besoin de ses centimes. */
+/** 30 s'écrit « 30 », 30.8 s'écrit « 30,80 ». Un prix au-dessus de 100 n'a pas besoin de ses centimes. */
 export function lires(x: number): string {
   if (x >= 100 || Number.isInteger(Math.round(x * 100) / 100)) return String(Math.round(x));
   return x.toFixed(2).replace(".", ",");
