@@ -1,3 +1,6 @@
+import { langue, t } from "./langue";
+
+export const INTROUVABLE = "introuvable";
 export type Ton = "bas" | "pareil" | "haut" | "absent";
 export type Produit = {
   id: string;
@@ -71,8 +74,8 @@ export type Mesures = {
 export type Methode = { prix: number; jours: number; debut: number; date_dite: string; produits: number; mesures: Mesures | null; noms: Record<string, string> };
 
 async function lire<T>(chemin: string): Promise<T> {
-  const r = await fetch(chemin);
-  if (!r.ok) throw new Error(r.status === 404 ? "Introuvable" : "Le serveur ne répond pas");
+  const r = await fetch(langue() === "en" ? `${chemin}${chemin.includes("?") ? "&" : "?"}langue=en` : chemin);
+  if (!r.ok) throw new Error(r.status === 404 ? INTROUVABLE : t("Le serveur ne répond pas", "The server is not answering"));
   return r.json() as Promise<T>;
 }
 export const lireEtal = () => lire<Etal>("/api/etal");

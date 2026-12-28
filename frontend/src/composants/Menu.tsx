@@ -1,5 +1,6 @@
 import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTirer } from "../lib/glisser";
+import { t } from "../lib/langue";
 import { media } from "../lib/useMedia";
 import { Coche } from "./Boutons";
 import { Icone } from "./Icone";
@@ -113,7 +114,7 @@ export function Menu({ titre, valeur, options, surChoix, children, recherche, cl
           <div ref={menu} onKeyDown={touche} className={`menu ${recherche ? "est-long" : ""} ${etat === "part" ? "part" : ""}`}>
             <div className="poignee" {...tirer}>
               <strong>{titre}</strong>
-              <button type="button" aria-label="Fermer" onClick={() => fermer()} className="rond">
+              <button type="button" aria-label={t("Fermer", "Close")} onClick={() => fermer()} className="rond">
                 <Icone nom="fermer" />
               </button>
             </div>
@@ -139,7 +140,7 @@ export function Menu({ titre, valeur, options, surChoix, children, recherche, cl
               </div>
             )}
             <ul ref={liste} id={`${id}-liste`} role="listbox" aria-label={titre} tabIndex={-1}>
-              {lignes.length === 0 && <li className="menu__vide">Rien ne correspond à « {saisie} ». Marsé suit 26 fruits et légumes : essaie un autre nom, en français ou en turc.</li>}
+              {lignes.length === 0 && <li className="menu__vide">{t(`Rien ne correspond à « ${saisie} ». Marsé suit 26 fruits et légumes : essaie un autre nom, en français ou en turc.`, `Nothing matches "${saisie}". Marsé tracks 26 fruits and vegetables: try another name, in English or Turkish.`)}</li>}
               {lignes.map((o, i) => (
                 <Fragment key={o.valeur}>
                   {/* Les titres de groupe s'effacent pendant la recherche : l'ordre n'est plus le leur */}

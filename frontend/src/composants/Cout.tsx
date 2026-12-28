@@ -1,5 +1,6 @@
 import type { Plat } from "../lib/api";
-import { COURTS, lires, MOIS } from "../lib/mots";
+import { t } from "../lib/langue";
+import { courts, decimal, lires, mois } from "../lib/mots";
 import { TELEPHONE, useMedia } from "../lib/useMedia";
 import { graduer, reperes } from "./Courbe";
 
@@ -25,19 +26,19 @@ export function Cout({ plat }: { plat: Plat }) {
     return { id, d: `M${dessus}L${dessous}Z` };
   });
   return (
-    <svg role="img" className="courbe" aria-label={`Coût des légumes sur un an, entre ${lires(Math.min(...totaux))} et ${lires(Math.max(...totaux))} lires`} viewBox={`0 0 ${L} ${H}`}>
-      {grades.map((t) => (
-        <g key={t}>
-          <path d={`M${g} ${Y(t)}H${L - 8}`} stroke="#4A5051" strokeWidth="1.5" />
-          <text x={g - 8} y={Y(t) + 5} textAnchor="end" fontSize={petit ? 13 : 16} fill="#C6CAC4">
-            {String(t).replace(".", ",")}
+    <svg role="img" className="courbe" aria-label={t(`Coût des légumes sur un an, entre ${lires(Math.min(...totaux))} et ${lires(Math.max(...totaux))} lires`, `Cost of the vegetables over a year, between ${lires(Math.min(...totaux))} and ${lires(Math.max(...totaux))} lira`)} viewBox={`0 0 ${L} ${H}`}>
+      {grades.map((v) => (
+        <g key={v}>
+          <path d={`M${g} ${Y(v)}H${L - 8}`} stroke="#4A5051" strokeWidth="1.5" />
+          <text x={g - 8} y={Y(v) + 5} textAnchor="end" fontSize={petit ? 13 : 16} fill="#C6CAC4">
+            {decimal(v)}
           </text>
         </g>
       ))}
       {couches.map((c) => (
         <path key={c.id} d={c.d} fill={COULEURS[c.id]} stroke="#2A2E2F" strokeWidth="2" />
       ))}
-      {reperes(plat.histoire.map((s) => s.semaine), petit ? 3 : 2, petit ? COURTS : MOIS).map((m) => (
+      {reperes(plat.histoire.map((s) => s.semaine), petit ? 3 : 2, petit ? courts() : mois()).map((m) => (
         <text key={m.i} x={X(m.i)} y={H - 6} fontSize={petit ? 13 : 16} fill="#C6CAC4">
           {m.nom}
         </text>

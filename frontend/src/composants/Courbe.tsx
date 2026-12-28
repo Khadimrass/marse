@@ -1,6 +1,7 @@
 import { type PointerEvent, useId, useState } from "react";
 import type { Semaine, Suite } from "../lib/api";
-import { COURTS, environ, jourDit, lires, MOIS } from "../lib/mots";
+import { t } from "../lib/langue";
+import { courts, decimal, environ, jourDit, lires, mois } from "../lib/mots";
 import { TELEPHONE, useMedia } from "../lib/useMedia";
 
 /** Trois à cinq graduations rondes, de zéro à un peu plus que le maximum. */
@@ -44,7 +45,7 @@ export function Courbe({ serie, suite, habitude, nom }: { serie: Semaine[]; suit
     const i = Math.round((((e.clientX - r.left) / r.width) * L - g) / ((L - g - d) / (n - 1)));
     setVise(Math.min(n - 1, Math.max(0, i)));
   };
-  const texte = cible && (cible.v === null ? "pas à la halle" : cible.s ? `${environ(cible.v)} lires, entre ${environ(cible.s.bas)} et ${environ(cible.s.haut)}` : `${lires(cible.v)} lires`);
+  const texte = cible && (cible.v === null ? t("pas à la halle", "not at the market") : cible.s ? t(`${environ(cible.v)} lires, entre ${environ(cible.s.bas)} et ${environ(cible.s.haut)}`, `${environ(cible.v)} lira, ${environ(cible.s.bas)} to ${environ(cible.s.haut)}`) : `${lires(cible.v)} ${t("lires", "lira")}`);
   const largeur = petit ? 172 : 236;
   const gauche = cible ? Math.min(L - largeur - 2, Math.max(2, cible.x - largeur / 2)) : 0;
   const connus = serie.filter((s) => s.prix !== null);
@@ -60,16 +61,16 @@ export function Courbe({ serie, suite, habitude, nom }: { serie: Semaine[]; suit
       onPointerDown={viser}
       onPointerLeave={() => setVise(null)}
     >
-      <title id={id}>{connus.length ? `Prix ${nom} sur un an : au plus bas ${lires(bas.prix!)} lires le ${jourDit(bas.semaine)}, au plus haut ${lires(sommet.prix!)} lires le ${jourDit(sommet.semaine)}.` : `Pas de prix ${nom} depuis un an.`}</title>
-      {grades.map((t) => (
-        <g key={t}>
-          <path d={`M${g} ${Y(t)}H${L - d}`} stroke="#4A5051" strokeWidth="1.5" />
-          <text x={g - 8} y={Y(t) + 5} textAnchor="end" fontSize={pol} fill="#C6CAC4">
-            {String(t).replace(".", ",")}
+      <title id={id}>{connus.length ? t(`Prix ${nom} sur un an : au plus bas ${lires(bas.prix!)} lires le ${jourDit(bas.semaine)}, au plus haut ${lires(sommet.prix!)} lires le ${jourDit(sommet.semaine)}.`, `Price ${nom} over a year: lowest ${lires(bas.prix!)} lira on ${jourDit(bas.semaine)}, highest ${lires(sommet.prix!)} lira on ${jourDit(sommet.semaine)}.`) : t(`Pas de prix ${nom} depuis un an.`, `No price ${nom} in the last year.`)}</title>
+      {grades.map((g_) => (
+        <g key={g_}>
+          <path d={`M${g} ${Y(g_)}H${L - d}`} stroke="#4A5051" strokeWidth="1.5" />
+          <text x={g - 8} y={Y(g_) + 5} textAnchor="end" fontSize={pol} fill="#C6CAC4">
+            {decimal(g_)}
           </text>
         </g>
       ))}
-      {reperes(serie.map((s) => s.semaine), petit ? 3 : 2, petit ? COURTS : MOIS).map((m) => (
+      {reperes(serie.map((s) => s.semaine), petit ? 3 : 2, petit ? courts() : mois()).map((m) => (
         <text key={m.i} x={X(m.i)} y={H - 8} fontSize={pol} fill="#C6CAC4">
           {m.nom}
         </text>
@@ -85,7 +86,7 @@ export function Courbe({ serie, suite, habitude, nom }: { serie: Semaine[]; suit
           {cible.v !== null && <circle cx={cible.x} cy={Y(cible.v)} r="6" fill="#2A2E2F" stroke="#F6F3EA" strokeWidth="3" />}
           <rect x={gauche} y="0" width={largeur} height={petit ? 44 : 50} rx="5" fill="#F6F3EA" />
           <text x={gauche + 10} y={petit ? 18 : 20} fontSize={pol - 1} fill="#55604F">
-            semaine du {jourDit(cible.quand)}
+            {t("semaine du", "week of")} {jourDit(cible.quand)}
           </text>
           <text x={gauche + 10} y={petit ? 35 : 41} fontSize={pol} fontWeight="700" fill="#1E2B20">
             {texte}

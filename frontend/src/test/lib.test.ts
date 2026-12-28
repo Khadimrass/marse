@@ -2,7 +2,8 @@ import { graduer, reperes, traits } from "../composants/Courbe";
 import { compter, direEcart } from "../composants/Panier";
 import { ranger } from "../dessins/Cagette";
 import type { Etal, Fiche, Mesures, Plat } from "../lib/api";
-import { de, enPhrase, lires, MOIS, quantite } from "../lib/mots";
+import { changerLangue, deviner } from "../lib/langue";
+import { de, enPhrase, lires, mois, quantite } from "../lib/mots";
 import { baisses, titre } from "../pages/Etal";
 import { verdict } from "../pages/Methode";
 import { titrePlat } from "../pages/Plats";
@@ -31,7 +32,7 @@ describe("la courbe", () => {
     for (const max of [3, 17, 61, 240]) expect(graduer(max).at(-1)).toBeGreaterThanOrEqual(max);
   });
   it("laisse un trou quand un prix manque", () => expect(traits([[0, 1], [1, 2], null, [3, 4]])).toBe("M0.0 1.0L1.0 2.0M3.0 4.0"));
-  it("nomme les mois là où ils commencent", () => expect(reperes(["2026-01-19", "2026-01-26", "2026-02-02", "2026-03-02"], 1, MOIS).map((m) => m.nom)).toEqual(["février", "mars"]));
+  it("nomme les mois là où ils commencent", () => expect(reperes(["2026-01-19", "2026-01-26", "2026-02-02", "2026-03-02"], 1, mois()).map((m) => m.nom)).toEqual(["février", "mars"]));
 });
 
 describe("la cagette", () => {
@@ -76,5 +77,22 @@ describe("ce que le site affirme", () => {
     expect(avec(5, 2)).toMatch(/se trompe 5 % de moins/);
     expect(avec(2, -3)).toMatch(/trop petit pour en être sûr/);
     expect(avec(-1, -4)).toMatch(/ne fait pas mieux/);
+  });
+});
+
+describe("la langue", () => {
+  it("suit l'adresse, puis le choix gardé, puis le navigateur", () => {
+    expect(deviner("?lang=en", "fr", "fr-FR")).toBe("en");
+    expect(deviner("", "fr", "en-US")).toBe("fr");
+    expect(deviner("", null, "fr-SN")).toBe("fr");
+    expect(deviner("", null, "tr-TR")).toBe("en");
+    expect(deviner("?lang=xx", "autre", "de")).toBe("en");
+  });
+  it("change aussi les nombres et les tournures", () => {
+    changerLangue("en");
+    expect([lires(30.8), quantite(0.5, "botte"), quantite(2, "botte"), enPhrase("twice the price"), enPhrase("a third more")]).toEqual(["30.80", "half a bunch", "2 bunches", "twice the usual price", "a third more than usual"]);
+    expect(document.documentElement.lang).toBe("en");
+    changerLangue("fr");
+    expect(lires(30.8)).toBe("30,80");
   });
 });

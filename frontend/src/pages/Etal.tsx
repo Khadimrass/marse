@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Article } from "../composants/Article";
 import { Lampe, Piece, Planche } from "../dessins/Decor";
 import type { Etal as TEtal, Produit } from "../lib/api";
+import { t } from "../lib/langue";
 import { de, lires } from "../lib/mots";
 import { useMemoire } from "../lib/panier";
 import { Etat } from "./Etat";
@@ -12,8 +13,8 @@ import { Etat } from "./Etat";
 export function titre(e: TEtal): string {
   const mieux = e.produits[e.affaires[0]];
   const pire = e.eviter ? e.produits[e.eviter] : null;
-  const debut = mieux && mieux.ratio! <= 0.9 ? `Remplis ton panier ${de(mieux.des)}` : "Pas de bonne affaire aujourd'hui";
-  return pire ? `${debut}, laisse ${pire.le}` : debut;
+  const debut = mieux && mieux.ratio! <= 0.9 ? t(`Remplis ton panier ${de(mieux.des)}`, `Fill your basket with ${mieux.des}`) : t("Pas de bonne affaire aujourd'hui", "No bargains today");
+  return pire ? t(`${debut}, laisse ${pire.le}`, `${debut}, skip the ${pire.le}`) : debut;
 }
 
 /** Les produits suivis qui coûtent au moins 10 % de moins que le jour où on a commencé à les suivre. */
@@ -35,19 +36,19 @@ export function Etal({ requete }: { requete: UseQueryResult<TEtal> }) {
             <h1 className="masque">
               <span>{titre(e)}</span>
             </h1>
-            <p>Halle d'İzmir, {e.date_dite}. Prix de gros en lires, avant la marge du marchand.</p>
+            <p>{t(`Halle d'İzmir, ${e.date_dite}. Prix de gros en lires, avant la marge du marchand.`, `İzmir wholesale market, ${e.date_dite}. Prices in Turkish lira, before the seller's margin.`)}</p>
             {baisses(suivis, e.produits).map(({ p, avant }) => (
               <Link key={p.id} to={`/produit/${p.id}`} className="baisse">
                 <Piece id={p.id} taille={44} />
                 <span>
-                  <strong>{p.nom} : le prix a baissé.</strong> {lires(avant)} lires quand tu as commencé à le suivre, {lires(p.prix!)} aujourd'hui.
+                  <strong>{t(`${p.nom} : le prix a baissé.`, `${p.nom}: the price has dropped.`)}</strong> {t(`${lires(avant)} lires quand tu as commencé à le suivre, ${lires(p.prix!)} aujourd'hui.`, `${lires(avant)} lira when you started tracking it, ${lires(p.prix!)} today.`)}
                 </span>
               </Link>
             ))}
           </div>
           <section className="ilot" aria-labelledby="ilot">
             <Lampe />
-            <h2 id="ilot">Les bonnes affaires du jour</h2>
+            <h2 id="ilot">{t("Les bonnes affaires du jour", "Today's best buys")}</h2>
             <div className="ilot__articles">
               {e.affaires.map((id) => (
                 <Article key={id} produit={e.produits[id]} bois={21} />
@@ -58,7 +59,7 @@ export function Etal({ requete }: { requete: UseQueryResult<TEtal> }) {
         <Planche haut={21} />
       </div>
       <div className="large page">
-        <p className="lecture">Plus la cagette est remplie, moins le produit est cher par rapport à ses douze derniers mois. Une cagette presque vide : mieux vaut attendre.</p>
+        <p className="lecture">{t("Plus la cagette est remplie, moins le produit est cher par rapport à ses douze derniers mois. Une cagette presque vide : mieux vaut attendre.", "The fuller the crate, the cheaper the product compared with its last twelve months. A nearly empty crate means you should wait.")}</p>
         {e.rayons.map((r) => (
           <section key={r.id} className="rayon" aria-labelledby={`rayon-${r.id}`}>
             <div className="rayon__titre">

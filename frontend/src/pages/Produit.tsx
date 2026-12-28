@@ -6,15 +6,16 @@ import { Icone } from "../composants/Icone";
 import { Cagette } from "../dessins/Cagette";
 import { Lampe, Piece, Planche } from "../dessins/Decor";
 import { type Fiche, lireProduit } from "../lib/api";
-import { COURTS, de, enPhrase, environ, lires, majuscule, MOIS } from "../lib/mots";
+import { langue, t } from "../lib/langue";
+import { courts, de, decimal, enPhrase, environ, lires, majuscule, mois } from "../lib/mots";
 import { panier, useMemoire } from "../lib/panier";
 import { Etat } from "./Etat";
 
 /** Le prix, et ce qu'il vaut. */
 export function phrasePrix(f: Fiche): string {
-  if (f.prix === null) return f.vu ? `Pas à la halle en ce moment. Son dernier prix date du ${f.vu}.` : "Pas à la halle en ce moment.";
-  const prix = `${lires(f.prix)} lires ${f.unite === "kg" ? "le kilo" : "la botte"}`;
-  if (f.record) return `${prix}, son prix le plus ${f.record} depuis un an.`;
+  if (f.prix === null) return f.vu ? t(`Pas à la halle en ce moment. Son dernier prix date du ${f.vu}.`, `Not at the market right now. Last priced on ${f.vu}.`) : t("Pas à la halle en ce moment.", "Not at the market right now.");
+  const prix = `${lires(f.prix)} ${f.unite === "kg" ? t("lires le kilo", "lira a kilo") : t("lires la botte", "lira a bunch")}`;
+  if (f.record) return t(`${prix}, son prix le plus ${f.record} depuis un an.`, `${prix}, its ${f.record === "haut" ? "highest" : "lowest"} price in a year.`);
   return `${prix}, ${enPhrase(f.dit)}.`;
 }
 
@@ -22,16 +23,17 @@ export function phrasePrix(f: Fiche): string {
 export function phraseSuite(f: Fiche): string {
   const il = f.feminin ? "elle" : "il";
   const mots: string[] = [];
-  if (f.prix !== null && f.il_y_a_un_mois !== null) mots.push(Math.abs(f.il_y_a_un_mois / f.prix - 1) < 0.05 ? `Il y a un mois, ${il} valait à peu près la même chose.` : `Il y a un mois, ${il} en valait ${lires(f.il_y_a_un_mois)}.`);
+  if (f.prix !== null && f.il_y_a_un_mois !== null) mots.push(Math.abs(f.il_y_a_un_mois / f.prix - 1) < 0.05 ? t(`Il y a un mois, ${il} valait à peu près la même chose.`, "A month ago the price was about the same.") : t(`Il y a un mois, ${il} en valait ${lires(f.il_y_a_un_mois)}.`, `A month ago it was ${lires(f.il_y_a_un_mois)}.`));
   const s = f.suite.find((x) => x.h === 4);
-  if (s && f.prix !== null) mots.push(`Dans quatre semaines, on l'attend autour de ${environ(s.milieu)} lires, entre ${environ(s.bas)} et ${environ(s.haut)}.`);
+  if (s && f.prix !== null) mots.push(t(`Dans quatre semaines, on l'attend autour de ${environ(s.milieu)} lires, entre ${environ(s.bas)} et ${environ(s.haut)}.`, `In four weeks we expect around ${environ(s.milieu)} lira, between ${environ(s.bas)} and ${environ(s.haut)}.`));
   return mots.join(" ");
 }
 
 export function phraseMois(f: Fiche): string {
   const [a, b] = f.bons_mois;
   if (a === undefined) return "";
-  return b === undefined ? `Le bon moment, c'est ${MOIS[a]}` : `Le bon moment, c'est ${MOIS[a]} et ${MOIS[b]}`;
+  const quand = b === undefined ? mois()[a] : `${mois()[a]} ${t("et", "and")} ${mois()[b]}`;
+  return t(`Le bon moment, c'est ${quand}`, `The best time is ${quand}`);
 }
 
 function Mois({ f }: { f: Fiche }) {
@@ -44,14 +46,17 @@ function Mois({ f }: { f: Fiche }) {
     <section className="moment">
       <h2>{phraseMois(f)}</h2>
       <p className="doux">
-        Prix habituel de chaque mois, sur les dix dernières années complètes. {fois >= 1.3 ? `Au plus haut, en ${MOIS[pire]}, ${f.feminin ? "elle" : "il"} coûte ${fois >= 1.9 ? `${String(Math.round(fois * 2) / 2).replace(".", ",")} fois plus` : `${Math.round((fois - 1) * 100)} % de plus`}.` : "La différence est petite : ce n'est pas la saison qui fait son prix."}
+        {t("Prix habituel de chaque mois, sur les dix dernières années complètes.", "Usual price for each month, over the last ten full years.")}{" "}
+        {fois < 1.3
+          ? t("La différence est petite : ce n'est pas la saison qui fait son prix.", "The difference is small: the season does not drive its price.")
+          : t(`Au plus haut, en ${mois()[pire]}, ${f.feminin ? "elle" : "il"} coûte ${fois >= 1.9 ? `${decimal(Math.round(fois * 2) / 2)} fois plus` : `${Math.round((fois - 1) * 100)} % de plus`}.`, `At its peak, in ${mois()[pire]}, it costs ${fois >= 1.9 ? `${Math.round(fois * 2) / 2} times as much` : `${Math.round((fois - 1) * 100)}% more`}.`)}
       </p>
       <ol className="moment__barres">
         {f.mois.map((m, i) => (
-          <li key={COURTS[i]} className={f.bons_mois.includes(i) ? "est-bon" : ""}>
-            {m === null ? <em>rien</em> : <i style={{ height: `calc((100% - 27px) * ${(m / max).toFixed(3)})` }} />}
-            <span>{COURTS[i]}</span>
-            <span className="hors-ecran">{m === null ? "pas à la halle" : `${Math.round(m * 100)} pour 100 en moyenne`}</span>
+          <li key={i} className={f.bons_mois.includes(i) ? "est-bon" : ""}>
+            {m === null ? <em>{t("rien", "none")}</em> : <i style={{ height: `calc((100% - 27px) * ${(m / max).toFixed(3)})` }} />}
+            <span>{courts()[i]}</span>
+            <span className="hors-ecran">{m === null ? t("pas à la halle", "not at the market") : t(`${Math.round(m * 100)} pour 100 en moyenne`, `${Math.round(m * 100)} for an average of 100`)}</span>
           </li>
         ))}
       </ol>
@@ -62,10 +67,11 @@ function Mois({ f }: { f: Fiche }) {
 
 export function Produit() {
   const { id = "" } = useParams();
-  const requete = useQuery({ queryKey: ["produit", id], queryFn: () => lireProduit(id) });
+  const l = langue();
+  const requete = useQuery({ queryKey: ["produit", id, l], queryFn: () => lireProduit(id), placeholderData: (avant, q) => (q?.queryKey[1] === id ? avant : undefined) });
   const { suivis } = useMemoire();
   const f = requete.data;
-  if (!f) return <Etat requete={requete} rate="Marsé ne suit pas ce produit. Reviens à l'étal pour voir les autres." />;
+  if (!f) return <Etat requete={requete} rate={t("Marsé ne suit pas ce produit. Reviens à l'étal pour voir les autres.", "Marsé does not track this product. Go back to the stall to see the others.")} />;
   return (
     <>
       <div className="mur">
@@ -79,7 +85,7 @@ export function Produit() {
           <div className="fiche__texte">
             <Link to="/" className="retour">
               <Icone nom="retour" taille={20} />
-              L'étal
+              {t("L'étal", "The stall")}
             </Link>
             <h1 className="masque">
               <span>{f.nom}</span>
@@ -91,22 +97,22 @@ export function Produit() {
             <p className="fiche__suite">{phraseSuite(f)}</p>
             {f.prix !== null && (
               <div className="fiche__boutons">
-                <Action ton="clair" texte="Mettre au panier" fait="C'est dedans" faire={() => panier.ajouter(f.id)} />
+                <Action ton="clair" texte={t("Mettre au panier", "Add to basket")} fait={t("C'est dedans", "Added")} faire={() => panier.ajouter(f.id)} />
                 <Bascule
                   ton="contour"
                   oui={f.id in suivis}
                   avant={
                     <>
                       <Icone nom="suivre" taille={20} />
-                      Suivre son prix
+                      {t("Suivre son prix", "Track its price")}
                     </>
                   }
-                  apres="Prix suivi"
+                  apres={t("Prix suivi", "Price tracked")}
                   surChange={(oui) => panier.suivre(f.id, oui ? f.prix : null)}
                 />
               </div>
             )}
-            {f.id in suivis && <p className="net fiche__suivi">S'il baisse de 10 %, l'étal te le dira en premier à ta prochaine visite, sur cet appareil.</p>}
+            {f.id in suivis && <p className="net fiche__suivi">{t("S'il baisse de 10 %, l'étal te le dira en premier à ta prochaine visite, sur cet appareil.", "If it drops by 10%, the stall will tell you first on your next visit, on this device.")}</p>}
           </div>
         </div>
         <Planche haut={21} />
@@ -114,32 +120,32 @@ export function Produit() {
       <div className="large page">
         <section className="ardoise">
           <div className="ardoise__titre">
-            <h2>{f.suite.length ? "Un an de prix, et la suite" : "Un an de prix"}</h2>
+            <h2>{f.suite.length ? t("Un an de prix, et la suite", "A year of prices, and what comes next") : t("Un an de prix", "A year of prices")}</h2>
             <ul className="legende">
               {f.habitude !== null && (
                 <li>
                   <i className="legende__habitude" />
-                  prix d'habitude : {lires(f.habitude)}
+                  {t("prix d'habitude :", "usual price:")} {lires(f.habitude)}
                 </li>
               )}
               {f.suite.length > 0 && (
                 <li>
                   <i className="legende__suite" />
-                  prévision, et la zone où il devrait rester 8 fois sur 10
+                  {t("prévision, et la zone où il devrait rester 8 fois sur 10", "forecast, and the range it should stay in 8 times out of 10")}
                 </li>
               )}
             </ul>
           </div>
           <Courbe serie={f.serie} suite={f.suite} habitude={f.habitude} nom={de(f.des)} />
-          {f.suite.length > 0 && f.gain !== null && f.gain < 1 && <p className="ardoise__note">Pour {f.le}, la prévision n'a pas fait mieux que « le prix ne bougera pas » ces dernières années. Prends-la avec prudence.</p>}
+          {f.suite.length > 0 && f.gain !== null && f.gain < 1 && <p className="ardoise__note">{t(`Pour ${f.le}, la prévision n'a pas fait mieux que « le prix ne bougera pas » ces dernières années. Prends-la avec prudence.`, `For ${f.le}, the forecast has not beaten "the price will not move" in recent years. Take it with caution.`)}</p>}
         </section>
         <div className="deux">
           {f.bons_mois.length > 0 && <Mois f={f} />}
           <div className="fiche__cote">
             {f.remplace.length > 0 && (
               <section>
-                <h2>Pour {f.feminin ? "la" : "le"} remplacer</h2>
-                <p className="doux">{f.present ? "Moins chers au kilo aujourd'hui." : "À la halle aujourd'hui."}</p>
+                <h2>{t(`Pour ${f.feminin ? "la" : "le"} remplacer`, "What to use instead")}</h2>
+                <p className="doux">{f.present ? t("Moins chers au kilo aujourd'hui.", "Cheaper per kilo today.") : t("À la halle aujourd'hui.", "At the market today.")}</p>
                 <ul className="voisins">
                   {f.remplace.map((v) => (
                     <li key={v.id}>
@@ -158,7 +164,7 @@ export function Produit() {
             )}
             {f.plats.length > 0 && (
               <section>
-                <h2>{majuscule(f.le)} dans un plat</h2>
+                <h2>{t(`${majuscule(f.le)} dans un plat`, `Dishes with ${f.le}`)}</h2>
                 <ul className="pastilles">
                   {f.plats.map((p) => (
                     <li key={p.id}>

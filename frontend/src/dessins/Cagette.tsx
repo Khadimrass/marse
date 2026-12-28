@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { t, useLangue } from "../lib/langue";
 import { lires } from "../lib/mots";
 
 // De combien chaque produit peut pencher dans la cagette, et sa taille à côté des autres
@@ -29,7 +30,8 @@ export function ranger(id: string, niveau: number) {
 
 /** La cagette en bois, son contenu et son ardoise. Plus elle est pleine, moins le produit est cher par rapport à d'habitude. */
 export const Cagette = memo(function Cagette({ id, niveau, prix }: { id: string; niveau: number; prix: number | null }) {
-  const texte = prix === null ? "absent" : lires(prix);
+  useLangue(); // la cagette est gardée en mémoire : elle doit savoir que la langue a changé
+  const texte = prix === null ? t("absent", "none") : lires(prix);
   const corps = texte.length <= 3 ? 40 : texte.length <= 5 ? 33 : 27;
   return (
     <svg aria-hidden="true" className="cagette" viewBox="0 0 240 188">

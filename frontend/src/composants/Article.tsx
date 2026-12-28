@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Planche } from "../dessins/Decor";
 import { Cagette } from "../dessins/Cagette";
 import type { Produit } from "../lib/api";
-import { lires } from "../lib/mots";
+import { t } from "../lib/langue";
+import { decimal, lires } from "../lib/mots";
 import { grandir } from "../lib/morph";
 import { panier, useMemoire } from "../lib/panier";
 import { Coche } from "./Boutons";
@@ -15,12 +16,12 @@ export function Plus({ produit }: { produit: Produit }) {
   const n = useMemoire().panier[produit.id] ?? 0;
   const fin = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(fin.current), []);
-  const unite = produit.unite === "kg" ? "un kilo" : "une botte";
+  const unite = produit.unite === "kg" ? t("un kilo", "one kilo") : t("une botte", "one bunch");
   return (
     <button
       type="button"
       key={vient}
-      aria-label={`Mettre ${unite} au panier : ${produit.nom}${n ? `, déjà ${n}` : ""}`}
+      aria-label={t(`Mettre ${unite} au panier : ${produit.nom}`, `Add ${unite} to the basket: ${produit.nom}`) + (n ? t(`, déjà ${n}`, `, ${n} already`) : "")}
       className={`plus ${vient ? "est-fait vient-de" : n ? "est-dedans" : ""}`}
       onClick={() => {
         panier.ajouter(produit.id);
@@ -29,7 +30,7 @@ export function Plus({ produit }: { produit: Produit }) {
         fin.current = setTimeout(() => setVient(0), 900);
       }}
     >
-      {vient ? <Coche taille={24} /> : n ? <strong>{String(n).replace(".", ",")}</strong> : <Icone nom="plus" />}
+      {vient ? <Coche taille={24} /> : n ? <strong>{decimal(n)}</strong> : <Icone nom="plus" />}
     </button>
   );
 }
@@ -56,14 +57,14 @@ export function Article({ produit: p, bois = 13 }: { produit: Produit; bois?: nu
           }}
         >
           {p.nom}
-          {p.prix !== null && <span className="hors-ecran">, {lires(p.prix)} lires {p.unite === "kg" ? "le kilo" : "la botte"}</span>}
+          {p.prix !== null && <span className="hors-ecran">, {lires(p.prix)} {p.unite === "kg" ? t("lires le kilo", "lira a kilo") : t("lires la botte", "lira a bunch")}</span>}
         </Link>
       </h3>
       <div className="article__bas">
         <div>
           <p className="article__turc">
             <span lang="tr">{p.turc}</span>
-            {p.unite === "botte" && ", la botte"}
+            {p.unite === "botte" && t(", la botte", ", a bunch")}
           </p>
           <p className={`article__dit ton-${p.ton}`}>{p.dit}</p>
         </div>
