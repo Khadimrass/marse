@@ -9,7 +9,7 @@ const NOMS = { pareil: "Le prix ne bougera pas", saisonnier: "Comme les autres a
 /** Ce que valent les prévisions, dit franchement, que le modèle gagne ou non. */
 export function verdict(m: Mesures): string {
   const g = m.gain.pareil;
-  if (g.bas > 0) return `Sur ces années, Marsé se trompe ${v(g.milieu)} % de moins que la règle « le prix ne bougera pas ». En retirant au hasard des trimestres, ce gain reste entre ${v(g.bas)} et ${v(g.haut)} %.`;
+  if (g.bas > 0) return `Sur ces années, Marsé se trompe ${v(g.milieu)} % de moins que la règle « le prix ne bougera pas ». Selon les trimestres qu'on tire au hasard, ce gain va de ${v(g.bas)} à ${v(g.haut)} %, 95 fois sur 100.`;
   if (g.milieu > 0) return `Marsé se trompe ${v(g.milieu)} % de moins que la règle « le prix ne bougera pas », mais l'écart est trop petit pour en être sûr : il va de ${v(g.bas)} à ${v(g.haut)} % selon les trimestres.`;
   return "Marsé ne fait pas mieux que la règle « le prix ne bougera pas ». La fourchette reste utile, pas la direction.";
 }
@@ -17,8 +17,8 @@ export function verdict(m: Mesures): string {
 function Preuves({ m, noms }: { m: Mesures; noms: Record<string, string> }) {
   const max = Math.max(...Object.values(m.erreur_moyenne));
   const rang = Object.entries(m.gain_produit).sort((a, b) => b[1] - a[1]);
-  const forts = rang.slice(0, 3).map(([p]) => noms[p].toLowerCase());
-  const faibles = rang.filter(([, g]) => g < 0).map(([p]) => noms[p].toLowerCase());
+  const forts = rang.slice(0, 3).map(([p]) => noms[p]);
+  const faibles = rang.filter(([, g]) => g < 0).map(([p]) => noms[p]);
   return (
     <>
       <p>
@@ -39,7 +39,7 @@ function Preuves({ m, noms }: { m: Mesures; noms: Record<string, string> }) {
         Quand un prix bouge de plus de 10 %, Marsé donne le bon sens {v(m.sens.modele)} fois sur 100. Dire « ça va monter » à chaque fois en donnerait {v(m.sens.hausse)}, à cause de l'inflation. La fourchette annoncée à 80 % contient le vrai prix {v(m.fourchette)} fois sur 100.
       </p>
       <p>
-        La prévision aide surtout pour {forts.join(", ")}.{faibles.length > 0 && ` Elle fait pire que « rien ne bouge » pour ${faibles.join(", ")} : la page de ces produits le rappelle.`}
+        La prévision aide surtout pour {forts.join(", ")}.{faibles.length > 0 && ` Elle fait pire que « le prix ne bougera pas » pour ${faibles.join(", ")} : la page de ces produits le rappelle.`}
       </p>
     </>
   );
@@ -81,7 +81,7 @@ export function Methode() {
             <h2>Ce que Marsé ne sait pas</h2>
             <ul className="liste">
               <li>Le prix sur ton marché : la halle vend en gros, et le marchand ajoute sa marge. Regarde le sens, pas le chiffre exact.</li>
-              <li>Le prix ailleurs qu'à İzmir. Les grandes tendances se suivent en Turquie, mais je n'ai pas mesuré à quel point.</li>
+              <li>Le prix ailleurs qu'à İzmir : je n'ai pas mesuré si les autres villes suivent la même pente.</li>
               <li>La qualité, l'origine et le bio : la halle ne les publie pas.</li>
               <li>L'inflation dans la cagette : quand tous les prix montent, un produit paraît un peu cher face à ses douze derniers mois, même s'il suit seulement les autres.</li>
               <li>La viande, le riz et l'huile : ils ne passent pas par cette halle.</li>

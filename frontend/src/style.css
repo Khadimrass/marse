@@ -1065,9 +1065,6 @@ button:disabled {
   max-width: 900px;
   font-size: 52px;
 }
-.methode {
-  max-width: 1040px;
-}
 .methode section {
   display: flex;
   flex-direction: column;
@@ -1333,6 +1330,8 @@ button:disabled {
   }
   .plats__choix .net > span {
     position: absolute;
+    width: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
   .mesures li {

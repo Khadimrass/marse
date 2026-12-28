@@ -357,6 +357,12 @@ def plats() -> list[dict]:
     return sorted(out, key=lambda x: x["total"])
 
 
+def moment(semaine: str) -> str:
+    """« en juin », ou « il y a un an » : fin décembre, « en décembre » ne dirait pas lequel."""
+    d = dt.date.fromisoformat(semaine)
+    return "il y a un an" if (dernier() - d).days > 320 else f"en {MOIS[d.month - 1]}"
+
+
 def plat(ident: str, echange: str | None = None, personnes: int = PERSONNES) -> dict | None:
     if ident not in PLAT:
         return None
@@ -379,7 +385,7 @@ def plat(ident: str, echange: str | None = None, personnes: int = PERSONNES) -> 
         "lignes": l,
         "total": cout(l),
         "habitude": round(median(v for _, v in pleines), 2) if pleines else None,
-        "plus_bas": {"semaine": bas[0], "total": bas[1], "mois": MOIS[int(bas[0][5:7]) - 1]} if bas else None,
+        "plus_bas": {"semaine": bas[0], "total": bas[1], "quand": moment(bas[0])} if bas else None,
         "echange": meilleur_echange(ident, l),
         "histoire": h,
     }
@@ -395,5 +401,5 @@ def methode() -> dict:
         "date_dite": quand(dernier()),
         "produits": len(PRODUITS),
         "mesures": mesures() or None,
-        "noms": {p.id: p.nom for p in PRODUITS},
+        "noms": {p.id: p.le for p in PRODUITS},
     }

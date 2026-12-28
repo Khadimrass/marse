@@ -17,7 +17,7 @@ export function titrePlat(p: Plat): string {
   if (p.essentiel) return `Pas de ${p.essentiel.toLowerCase()} à la halle : ce n'est pas le moment ${p.le.startsWith("le ") ? `du ${p.le.slice(3)}` : `de ${p.le}`}`;
   const x = p.plus_bas ? p.total / p.plus_bas.total : 1;
   const nom = majuscule(p.le);
-  const quen = p.plus_bas ? `qu'en ${p.plus_bas.mois}` : "";
+  const quen = p.plus_bas ? `qu'${p.plus_bas.quand}` : "";
   if (x < 1.12) return `${nom} est à son prix le plus bas de l'année`;
   if (x < 1.35) return `${nom} coûte un peu plus cher ${quen}`;
   if (x < 1.75) return `${nom} coûte moitié plus cher ${quen}`;
@@ -32,7 +32,7 @@ export function phrasePlat(p: Plat): string {
   if (p.essentiel) return `Il te faudrait ${/^[aeiou]/i.test(p.essentiel) ? "de l'" : "du "}${p.essentiel.toLowerCase()} surgelé ou séché, que Marsé ne suit pas. Le reste des légumes fait ${lires(p.total)} lires.`;
   const cher = la.reduce((a, l) => (l.cout! > a.cout! ? l : a));
   const part = cher.cout! / p.total;
-  const debut = `Les légumes pour ${p.personnes === 1 ? "une personne" : `${p.personnes} personnes`} font ${lires(p.total)} lires aujourd'hui${p.plus_bas && p.total / p.plus_bas.total >= 1.12 ? `, contre ${lires(p.plus_bas.total)} en ${p.plus_bas.mois}` : ""}.`;
+  const debut = `Les légumes pour ${p.personnes === 1 ? "une personne" : `${p.personnes} personnes`} font ${lires(p.total)} lires aujourd'hui${p.plus_bas && p.total / p.plus_bas.total >= 1.12 ? `, contre ${lires(p.plus_bas.total)} ${p.plus_bas.quand}` : ""}.`;
   return part >= 0.4 && la.length > 1 ? `${debut} Le plus gros morceau : ${cher.le}, ${lires(cher.cout!)} lires.` : debut;
 }
 const PREMIER = "thieb";

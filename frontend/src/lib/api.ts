@@ -52,7 +52,7 @@ export type Plat = {
   lignes: Ligne[];
   total: number;
   habitude: number | null;
-  plus_bas: { semaine: string; total: number; mois: string } | null;
+  plus_bas: { semaine: string; total: number; quand: string } | null;
   echange: { de: string; vers: string; le: string; de_vers: string; total: number; pourquoi: string } | null;
   histoire: { semaine: string; parts: Record<string, number> }[];
 };
