@@ -1,6 +1,7 @@
 """L'API de Marsé, et le site React."""
 
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -13,7 +14,14 @@ WEB_DIR = Path(os.environ.get("WEB_DIR", Path(__file__).resolve().parent.parent 
 PERSONNES = Query(4, ge=1, le=12)
 ECHANGE = Query(None, max_length=40, description="« aubergine:courgette » remplace l'une par l'autre")
 
-app = FastAPI(title="Marsé", version="1.0")
+
+@asynccontextmanager
+async def ouvrir(_: FastAPI):
+    etal.etat()  # les prix sont lus avant la première visite, pas pendant
+    yield
+
+
+app = FastAPI(title="Marsé", version="1.0", lifespan=ouvrir)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 

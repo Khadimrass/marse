@@ -27,9 +27,15 @@ def prix() -> dict[str, dict[dt.date, float]]:
     """Le prix moyen de chaque produit, jour par jour."""
     out: dict[str, dict[dt.date, float]] = {p.id: {} for p in PRODUITS}
     with gzip.open(RACINE / "prix.csv.gz", "rt", encoding="utf-8") as f:
-        for l in csv.DictReader(f):
-            if l["produit"] in out:
-                out[l["produit"]][dt.date.fromisoformat(l["date"])] = float(l["moyen"])
+        lignes = csv.reader(f)
+        next(lignes)
+        # Le fichier est rangé par date : on ne lit chacune qu'une fois. Sur un petit serveur, cela se sent au réveil
+        texte, jour = "", dt.date.min
+        for date, p, _, _, moyen in lignes:
+            if date != texte:
+                texte, jour = date, dt.date.fromisoformat(date)
+            if p in out:
+                out[p][jour] = float(moyen)
     return out
 
 
@@ -40,11 +46,14 @@ def dernier() -> dt.date:
 
 @lru_cache(1)
 def hebdo() -> dict[str, dict[dt.date, float]]:
+    """Le prix médian de chaque semaine, sur les seize derniers mois : le site n'en montre pas plus."""
+    debut = lundi(dernier()) - dt.timedelta(weeks=70)
     out = {}
     for p, s in prix().items():
         semaines: dict[dt.date, list[float]] = {}
         for d, v in s.items():
-            semaines.setdefault(lundi(d), []).append(v)
+            if d >= debut:
+                semaines.setdefault(lundi(d), []).append(v)
         out[p] = {d: median(v) for d, v in sorted(semaines.items())}
     return out
 
