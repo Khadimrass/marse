@@ -1225,9 +1225,6 @@ button:disabled {
   .article__dit {
     font-size: 14px;
   }
-  .ilot .article:nth-child(3) {
-    display: none;
-  }
   .article__turc {
     font-size: 14px;
   }
@@ -1399,7 +1396,17 @@ button:disabled {
     min-width: 62px;
   }
 }
+/* Trois cagettes ne tiennent pas côte à côte : on garde les deux meilleures affaires */
+@media (max-width: 559px) {
+  .ilot .article:nth-child(3) {
+    display: none;
+  }
+}
 @media (min-width: 560px) and (max-width: 899px) {
+  .ilot__articles {
+    max-width: 640px;
+    margin: 0 auto;
+  }
   .etagere {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
