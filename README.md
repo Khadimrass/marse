@@ -2,6 +2,8 @@
 
 **Quoi acheter au marché cette semaine, et quoi laisser.** Marsé suit chaque jour les prix de la halle d'İzmir, prévoit les huit semaines suivantes et calcule ce que coûtent les légumes d'un plat.
 
+**En ligne : [marse-i40c.onrender.com](https://marse-i40c.onrender.com)** (hébergement gratuit : la première visite réveille le serveur, compte jusqu'à une minute)
+
 ![L'étal du jour](docs/captures/etal.png)
 
 Plus la cagette est remplie, moins le produit est cher par rapport à ses douze derniers mois.
