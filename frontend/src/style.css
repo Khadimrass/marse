@@ -206,6 +206,8 @@ button:disabled {
   color: var(--encre);
 }
 .mur {
+  /* Un pixel sous l'en-tête : sur un écran agrandi à 125 %, l'arrondi laissait voir un trait clair */
+  margin-top: -1px;
   background: var(--mur);
   color: var(--pale);
 }
