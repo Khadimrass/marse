@@ -12,17 +12,17 @@ import datetime as dt
 import gzip
 import io
 import json
+import re
 import statistics
 import sys
 import time
 import urllib.error
 import urllib.request
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from marse.produits import PAR_ID, reconnaitre  # noqa: E402
+from marse.produits import PAR_ID, reconnaitre, simple  # noqa: E402
 
 RACINE = Path(__file__).parent.parent / "donnees"
 FICHIER = RACINE / "prix.csv.gz"
@@ -36,7 +36,7 @@ def lire(url: str, essais: int = 4) -> bytes:
     for k in range(essais):
         try:
             demande = urllib.request.Request(url, headers={"User-Agent": "marse/0.1"})
-            with urllib.request.urlopen(demande, timeout=90) as r:
+            with urllib.request.urlopen(demande, timeout=30) as r:
                 return r.read()
         except (urllib.error.URLError, TimeoutError, ConnectionError):
             if k == essais - 1:
@@ -64,8 +64,31 @@ def resumer(lignes: list[tuple[str, str, str, object, object, object]]) -> Prix:
     return {cle: tuple(round(statistics.median(x), 2) for x in zip(*v, strict=True)) for cle, v in varietes.items()}
 
 
+def texte_de(contenu: bytes) -> str:
+    try:
+        return contenu.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return contenu.decode("cp1254", errors="replace")
+
+
+def rapport(texte: str) -> Prix:
+    """L'année 2025 est publiée comme un bulletin imprimé : la date en haut de page, deux produits par ligne."""
+    lignes, date = [], None
+    for l in texte.splitlines():
+        cases = [c.strip() for c in l.split(";") if c.strip()]
+        if cases and simple(cases[0]).startswith("BULTEN TARIHI"):
+            date = jour(cases[-1])
+        # numéro, nom, unité, mini, maxi, moyen ; puis la même chose pour le second produit
+        for k in range(0, len(cases) - 5, 6):
+            if date and re.fullmatch(r"\d+", cases[k]):
+                lignes.append((date, *cases[k + 1 : k + 6]))
+    return resumer(lignes)
+
+
 def archive(contenu: bytes) -> Prix:
-    texte = contenu.decode("utf-8-sig", errors="replace")
+    texte = texte_de(contenu)
+    if "MAL_ADI" not in texte[:2000].upper():
+        return rapport(texte)
     separateur = max(";,\t", key=texte[:2000].count)
     lignes = []
     for l in csv.DictReader(io.StringIO(texte), delimiter=separateur):
@@ -131,15 +154,15 @@ def bulletins(prix: Prix, debut: dt.date, fin: dt.date) -> None:
     connus = {d for d, _ in prix}
     jours = [debut + dt.timedelta(days=k) for k in range((fin - debut).days + 1)]
     # Un bulletin peut être corrigé après coup : on relit toujours la dernière semaine
-    voulus = [d.isoformat() for d in jours if d.isoformat() not in connus or d >= fin - dt.timedelta(days=7)]
+    # et la halle ferme le dimanche
+    voulus = [d.isoformat() for d in jours if d.weekday() < 6 and (d.isoformat() not in connus or d >= fin - dt.timedelta(days=7))]
     dire(len(voulus), "bulletins à lire")
-    for k in range(0, len(voulus), 30):
-        # Trois demandes à la fois, pas plus : c'est le serveur d'une mairie
-        with ThreadPoolExecutor(3) as equipe:
-            for b in equipe.map(bulletin, voulus[k : k + 30]):
-                prix |= b
-        ecrire(prix)  # une coupure ne fait perdre que le dernier paquet
-        dire(voulus[k], len(prix), "prix")
+    for k, d in enumerate(voulus, 1):
+        prix |= bulletin(d)
+        time.sleep(1)  # c'est le serveur d'une mairie : pressé, il ralentit
+        if k % 20 == 0:
+            ecrire(prix)  # une coupure ne fait perdre que les derniers
+            dire(d, len(prix), "prix")
 
 
 def main(mode: str) -> None:

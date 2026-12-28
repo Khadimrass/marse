@@ -59,3 +59,19 @@ def test_archive(sep):
 def test_chaque_produit_a_un_rayon():
     assert {p.rayon for p in PRODUITS} == set(RAYONS)
     assert len({p.id for p in PRODUITS}) == len(PRODUITS)
+
+
+def test_rapport_imprime_de_2025():
+    page = """Bülten Tarihi ;;:;;1.01.2025;;;
+Mal Tipi;;:;;SEBZE;;;
+S.No;Ürün Adı;;;;Birimi;Asgari Fiyatı;;Azami Fiyatı;Ort. Fiyat;;S.No;Ürün Adı;;Birimi;Asgari Fiyatı;Azami Fiyatı;Ort. Fiyat
+3;HAVUÇ;;;;KG;10;;20;15;;4;SOĞAN   KURU;;KG;5;12;8,5
+5;PATLICAN;;;;KG;30;;50;40
+;;;;1.Oca;;;
+Bülten Tarihi ;;:;;2.01.2025;;;
+1;HAVUÇ;;;;KG;12;;22;17"""
+    lu = archive(page.encode("cp1254"))
+    assert lu["2025-01-01", "carotte"] == (10, 20, 15)
+    assert lu["2025-01-01", "oignon"] == (5, 12, 8.5)
+    assert lu["2025-01-01", "aubergine"] == (30, 50, 40)
+    assert lu["2025-01-02", "carotte"] == (12, 22, 17)
