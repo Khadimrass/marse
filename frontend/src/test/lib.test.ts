@@ -71,6 +71,11 @@ describe("ce que le site affirme", () => {
     expect(phrasePrix(reponses.gombo as unknown as Fiche)).toMatch(/^Pas à la halle/);
   });
   it("ne vante pas une soupe de gombo sans gombo", () => expect(titrePlat(reponses.kandja as unknown as Plat)).toMatch(/^Pas de gombo/));
+  it("ne fait pas dire au plat entier le prix de ses légumes", () => {
+    const p = { le: "le thiéboudienne", essentiel: null, total: 57.6, plus_bas: { total: 19.54, quand: "il y a un an" } } as unknown as Plat;
+    expect(titrePlat(p)).toBe("Les légumes du thiéboudienne coûtent trois fois plus qu'à leur plus bas, il y a un an");
+    expect(titrePlat({ ...p, le: "la chakchouka", total: 20 })).toBe("Les légumes de la chakchouka sont à leur prix le plus bas de l'année");
+  });
   it("reconnaît quand le modèle ne fait pas mieux", () => {
     const m = reponses.methode.mesures as unknown as Mesures;
     const avec = (milieu: number, bas: number) => verdict({ ...m, gain: { ...m.gain, pareil: { milieu, bas, haut: 9 } } });

@@ -9,37 +9,29 @@ import { Cagette } from "../dessins/Cagette";
 import { Planche } from "../dessins/Decor";
 import { lirePlat, lirePlats, type Plat, type PlatCourt } from "../lib/api";
 import { langue, t } from "../lib/langue";
-import { lires, majuscule, quantite } from "../lib/mots";
+import { lires, quantite } from "../lib/mots";
 import { panier, useMemoire } from "../lib/panier";
 import { Etat } from "./Etat";
 
-function titreAnglais(p: Plat): string {
-  const nom = majuscule(p.le);
-  if (p.essentiel) return `No ${p.essentiel.toLowerCase()} at the market: not the time for ${p.le}`;
-  const x = p.plus_bas ? p.total / p.plus_bas.total : 1;
-  const quand = p.plus_bas?.quand ?? "";
-  if (x < 1.12) return `${nom} is at its lowest price of the year`;
-  if (x < 1.35) return `${nom} costs a bit more than ${quand}`;
-  if (x < 1.75) return `${nom} costs half as much again as ${quand}`;
-  if (x < 2.3) return `${nom} costs twice as much as ${quand}`;
-  if (x < 2.75) return `${nom} costs two and a half times as much as ${quand}`;
-  if (x < 3.5) return `${nom} costs three times as much as ${quand}`;
-  return `${nom} costs over three times as much as ${quand}`;
-}
-/** Le titre compare au moment de l'année où ce plat coûtait le moins. */
+/** « le thiéboudienne » donne « du thiéboudienne » ; « la » et « l' » gardent leur article. */
+const deLe = (nom: string) => (nom.startsWith("le ") ? `du ${nom.slice(3)}` : `de ${nom}`);
+
+const FOIS: [number, string, string][] = [
+  [1.35, "un peu plus", "a bit more than"],
+  [1.75, "moitié plus", "half as much again as"],
+  [2.3, "deux fois plus", "twice as much as"],
+  [2.75, "deux fois et demie plus", "two and a half times as much as"],
+  [3.5, "trois fois plus", "three times as much as"],
+  [Infinity, "plus de trois fois plus", "over three times as much as"],
+];
+/** Le titre compare à la semaine de l'année où ces légumes coûtaient le moins, et le dit. Le poisson, le riz et la viande ne sont pas suivis. */
 export function titrePlat(p: Plat): string {
-  if (langue() === "en") return titreAnglais(p);
-  if (p.essentiel) return `Pas de ${p.essentiel.toLowerCase()} à la halle : ce n'est pas le moment ${p.le.startsWith("le ") ? `du ${p.le.slice(3)}` : `de ${p.le}`}`;
+  if (p.essentiel) return t(`Pas de ${p.essentiel.toLowerCase()} à la halle : ce n'est pas le moment ${deLe(p.le)}`, `No ${p.essentiel.toLowerCase()} at the market: not the time for ${p.le}`);
   const x = p.plus_bas ? p.total / p.plus_bas.total : 1;
-  const nom = majuscule(p.le);
-  const quen = p.plus_bas ? `qu'${p.plus_bas.quand}` : "";
-  if (x < 1.12) return `${nom} est à son prix le plus bas de l'année`;
-  if (x < 1.35) return `${nom} coûte un peu plus cher ${quen}`;
-  if (x < 1.75) return `${nom} coûte moitié plus cher ${quen}`;
-  if (x < 2.3) return `${nom} coûte deux fois plus cher ${quen}`;
-  if (x < 2.75) return `${nom} coûte deux fois et demie plus cher ${quen}`;
-  if (x < 3.5) return `${nom} coûte trois fois plus cher ${quen}`;
-  return `${nom} coûte plus de trois fois plus cher ${quen}`;
+  const nom = t(`Les légumes ${deLe(p.le)}`, `The vegetables for ${p.le}`);
+  if (x < 1.12) return t(`${nom} sont à leur prix le plus bas de l'année`, `${nom} are at their lowest price of the year`);
+  const [, fr, en] = FOIS.find(([seuil]) => x < seuil)!;
+  return t(`${nom} coûtent ${fr} qu'à leur plus bas, ${p.plus_bas!.quand}`, `${nom} cost ${en} at their lowest, ${p.plus_bas!.quand}`);
 }
 export function phrasePlat(p: Plat): string {
   const la = p.lignes.filter((l) => l.cout !== null);
@@ -61,7 +53,7 @@ function Choix({ plats, id, choisir }: { plats: PlatCourt[]; id: string; choisir
   const ici = plats.find((p) => p.id === id);
   const options = [...plats].sort((a, b) => a.pays.localeCompare(b.pays, langue()) || a.nom.localeCompare(b.nom, langue())).map((p) => ({ valeur: p.id, nom: p.nom, detail: p.essentiel ? t(`pas de ${p.essentiel.toLowerCase()} en ce moment`, `no ${p.essentiel.toLowerCase()} right now`) : t(`${lires(p.total)} lires pour 4`, `${lires(p.total)} lira for 4`), groupe: p.pays }));
   return (
-    <Menu titre={t("Choisir un plat", "Choose a dish")} valeur={id} options={options} surChoix={choisir} recherche={t("Un plat ou un pays", "A dish or a country")} className="bouton bouton-clair choisir">
+    <Menu titre={t("Choisir un plat", "Choose a dish")} vu={ici?.nom} valeur={id} options={options} surChoix={choisir} recherche={t("Un plat ou un pays", "A dish or a country")} className="bouton bouton-clair choisir">
       {ici?.nom ?? t("Choisir un plat", "Choose a dish")}
       <Icone nom="bas" taille={20} />
     </Menu>
