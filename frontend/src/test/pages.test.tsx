@@ -79,9 +79,9 @@ it("montre ce que vaut la prévision, et dit quand une page n'existe pas", async
 
 it("passe en anglais d'un clic, et garde ce choix", async () => {
   ouvrir("/methode");
-  await userEvent.click(await screen.findByRole("button", { name: "English" }));
+  await userEvent.click(await screen.findByRole("button", { name: "EN, English" }));
   expect(await screen.findByRole("heading", { name: "What Marsé does not know" })).toBeInTheDocument();
   expect(localStorage.getItem("langue")).toBe("en");
-  await userEvent.click(screen.getByRole("button", { name: "Français" }));
+  await userEvent.click(screen.getByRole("button", { name: "FR, français" }));
   expect(screen.getByRole("heading", { name: "Ce que Marsé ne sait pas" })).toBeInTheDocument();
 });

@@ -20,13 +20,14 @@ export function App() {
   const aller = useNavigate();
   const etal = useQuery({ queryKey: ["etal", langue()], queryFn: lireEtal, placeholderData: keepPreviousData });
   useEffect(() => void scrollTo(0, 0), [pathname]);
+  const [, ecran, vu] = pathname.split("/");
+  const page = ecran === "produit" ? etal.data?.produits[vu]?.nom : ecran === "plats" ? t("Plats", "Dishes") : ecran === "methode" ? t("Méthode", "Method") : undefined;
   useEffect(() => {
     titrer(
-      t("Marsé : quoi acheter au marché cette semaine", "Marsé: what to buy at the market this week"),
+      page ? `${page} | Marsé` : t("Marsé : quoi acheter au marché cette semaine", "Marsé: what to buy at the market this week"),
       t("Marsé : les prix de la halle d'İzmir, ce qui est bon marché aujourd'hui, ce qui va baisser, et ce que coûtent les légumes d'un plat.", "Marsé: prices from the İzmir wholesale market, what is cheap today, what will drop, and what the vegetables in a dish cost."),
     );
   });
-  const ecran = pathname.split("/")[1];
   const options = (etal.data?.rayons ?? []).flatMap((r) => r.produits.map((id) => etal.data!.produits[id]).map((p) => ({ valeur: p.id, nom: p.nom, detail: `${p.turc}, ${p.prix === null ? t("pas à la halle", "not at the market") : `${lires(p.prix)} ${t("lires", "lira")}`}`, groupe: r.nom, dessin: <Piece id={p.id} taille={44} /> })));
   return (
     <div className="site">
@@ -75,7 +76,10 @@ export function App() {
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
           CC BY 4.0
         </a>
-        . {t("Prix hebdomadaires, habitudes et prévisions calculés par Marsé.", "Weekly prices, usual prices and forecasts computed by Marsé.")}
+        . {t("Prix hebdomadaires, habitudes et prévisions calculés par Marsé.", "Weekly prices, usual prices and forecasts computed by Marsé.")}{" "}
+        <a href="https://github.com/Khadimrass/marse" target="_blank" rel="noreferrer">
+          {t("Code sur GitHub", "Code on GitHub")}
+        </a>
       </footer>
       {etal.data && ecran !== "methode" && <Panier etal={etal.data} />}
     </div>
